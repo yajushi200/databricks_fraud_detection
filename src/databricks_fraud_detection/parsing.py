@@ -11,3 +11,13 @@ def parse_amount(text: str | None) -> Decimal | None:
         return None
     cleaned = text.replace("$", "").replace(",", "")
     return Decimal(cleaned)
+
+def split_errors(text: str | None) -> list[str]:
+    """Split a raw errors value like 'Bad PIN,Insufficient Balance' into a list.
+
+    Surrounding spaces are trimmed from each error.
+    Returns an empty list when there are no errors.
+    """
+    if not text:
+        return []
+    return [e.strip() for e in text.split(",")]
