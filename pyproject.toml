@@ -260,4 +260,7 @@ constraint-dependencies = [
     "zipp~=3.21.0",
     "zstandard~=0.23.0",
 ]
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+
 # end managed by databricks environments setup-local
