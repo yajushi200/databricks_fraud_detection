@@ -193,6 +193,6 @@ checkpoint_base = f"/Volumes/{catalog}/ops/checkpoints/bronze_transactions"
 )
 # COMMAND ----------
 txn = spark.table(f"{catalog}.{target_schema}.transactions")
-print(f"Rows:  {txn.count():,}   (expected 12,954,865)")
-print(f"Files: {txn.select('_source_file').distinct().count()}   (expected 115)")
+print(f"Rows:  {txn.count():,}")
+print(f"Files: {txn.select('_source_file').distinct().count()}")
 # COMMAND ----------
