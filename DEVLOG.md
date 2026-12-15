@@ -30,3 +30,34 @@
 
 ### Next
 - v0.2: Azure setup, silver declarative pipeline (expectations, quarantine, SCD2), gold star schema
+
+
+## v0.2: Azure + Silver + Gold (in progress, started Dec 1, 2026)
+
+### Built
+- Azure free account with a budget and alerts ($25 / $75 / $150), resource group `rg-fraud-lakehouse` (Canada Central) with tags
+- Databricks workspace `dbw-fraud-lakehouse` (Premium); ADLS Gen2 storage (hierarchical namespace, LRS) with `landing` and `managed` containers
+- Unity Catalog on Azure: access connector (managed identity) → storage credential → external locations → catalog `prod_fraud_detection` and external volume `landing.raw_data`
+- Key Vault `kv-fraud-lakehouse-yg` (RBAC model) and Key Vault-backed secret scope `kv-fraud`
+- Service principal `sp-fraud-lakehouse-jobs`; a test job runs as the SP with least-privilege grants
+
+### Broke (and fixed)
+- 0005: removed Storage Blob Data Contributor from the access connector → 403 from ADLS; fixed by re-adding the role
+- Key Vault 403: granted Secrets User to the wrong app ("Databricks" instead of "AzureDatabricks"); fixed and removed the wrong assignment
+- Job as SP failed twice: first I needed the Service Principal **Use** role to set Run as, then READ VOLUME alone was not enough until USE CATALOG and USE SCHEMA were added
+
+### Constraints (free trial)
+- Trial Databricks SKU is not allowed on a free subscription, so I used Premium
+- 4 regional vCPUs → single-node clusters only
+- The managed NAT gateway costs about CA$1.5–2/day even when idle
+- File events on external locations skipped (they need wider storage permissions); directory listing is enough at this scale
+
+### Learned
+- Management plane vs data plane: Owner or Contributor can manage a resource but cannot read its data or secrets without a data role
+- RBAC does not stop an owner; banks add separation of duties, PIM and audit alerts
+- Each integration uses its own identity: the access connector for storage, the AzureDatabricks app for Key Vault, a service principal for jobs
+- Unity Catalog checks the whole path (catalog → schema → object); the error names only the last check, so verify with SHOW GRANTS
+- `[REDACTED]` only masks notebook output; the real control is who can read the scope
+
+### Next
+- W1-9 compute lab, then silver on Azure
