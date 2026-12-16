@@ -40,11 +40,15 @@
 - Unity Catalog on Azure: access connector (managed identity) → storage credential → external locations → catalog `prod_fraud_detection` and external volume `landing.raw_data`
 - Key Vault `kv-fraud-lakehouse-yg` (RBAC model) and Key Vault-backed secret scope `kv-fraud`
 - Service principal `sp-fraud-lakehouse-jobs`; a test job runs as the SP with least-privilege grants
+- Silver pipeline `silver_dev` (Lakeflow Declarative Pipeline, code in `pipelines/silver/`): `transactions` (typed, deduplicated with AUTO CDC, latest `_ingested_at` wins), `fraud_labels` and `mcc` (materialized views)
+
 
 ### Broke (and fixed)
 - 0005: removed Storage Blob Data Contributor from the access connector → 403 from ADLS; fixed by re-adding the role
 - Key Vault 403: granted Secrets User to the wrong app ("Databricks" instead of "AzureDatabricks"); fixed and removed the wrong assignment
 - Job as SP failed twice: first I needed the Service Principal **Use** role to set Run as, then READ VOLUME alone was not enough until USE CATALOG and USE SCHEMA were added
+- Changing column types on the silver streaming table failed ("incompatible data types StringType and LongType"); fixed with a full refresh
+- Dedupe break-it: a resent file with the same transaction id and a different amount created 2 rows in silver; fixed with AUTO CDC keyed on id (SCD Type 1). Reconciled: bronze 13,073,771 → silver 13,073,770
 
 ### Constraints (free trial)
 - Trial Databricks SKU is not allowed on a free subscription, so I used Premium
@@ -58,6 +62,9 @@
 - Each integration uses its own identity: the access connector for storage, the AzureDatabricks app for Key Vault, a service principal for jobs
 - Unity Catalog checks the whole path (catalog → schema → object); the error names only the last check, so verify with SHOW GRANTS
 - `[REDACTED]` only masks notebook output; the real control is who can read the scope
+- Streaming tables only append; "latest wins" needs AUTO CDC, and bronze stays the immutable audit trail
+- Full refresh rebuilds a table from its source: fine in dev, risky in prod when the source has retention limits
+- Schema enforcement blocks accidental changes; a deliberate change needs new code plus a full refresh
 
-### Next
-- W1-9 compute lab, then silver on Azure
+### Next to: - W2-2 expectations and quarantine, then W2-3 SCD2
+
