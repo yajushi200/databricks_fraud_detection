@@ -2,10 +2,11 @@ from pyspark import pipelines as dp
 from pyspark.sql.functions import col, regexp_replace, to_timestamp, split, trim, transform
 
 
-@dp.table(name="transactions", comment="Silver transactions: typed, from bronze")
-def transactions():
+@dp.temporary_view(name="txns_typed")
+def txns_typed():
+    """Typed stream from bronze. Not stored; feeds the AUTO CDC flow below."""
     return (
-        spark.readStream.table("dev_fraud_detection.bronze.transactions") 
+        spark.readStream.table("dev_fraud_detection.bronze.transactions")  # noqa: F821
         .select(
             col("id").cast("bigint").alias("id"),
             to_timestamp(col("date"), "yyyy-MM-dd HH:mm:ss").alias("txn_ts"),
@@ -24,3 +25,17 @@ def transactions():
             col("_source_file"),
         )
     )
+
+
+dp.create_streaming_table(
+    name="transactions",
+    comment="Silver transactions: typed, one row per id (latest _ingested_at wins). Bronze keeps every version.",
+)
+
+dp.create_auto_cdc_flow(
+    target="transactions",
+    source="txns_typed",
+    keys=["id"],
+    sequence_by=col("_ingested_at"),
+    stored_as_scd_type=1,
+)
