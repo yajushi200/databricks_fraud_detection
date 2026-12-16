@@ -1,4 +1,4 @@
-# ADR 0007: Data quality rules and quarantine in silver
+# ADR 0008: Data quality rules and quarantine in silver
 
 **Status:** Accepted
 **Date:** 2026-12-16
