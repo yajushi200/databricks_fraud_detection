@@ -20,6 +20,8 @@ Three levels:
 F6 and F10 change from fail to drop + quarantine.
 Odd values that may be fraud signals are flagged, never dropped (F3, F8, F18).
 
+- **Drop (no quarantine):** mcc rows with no code; a 109-row lookup, dropped rows are counted in metrics and still in bronze.
+
 ## Consequences
 - One bad row no longer blocks a whole load; nothing is silently lost
 - Someone must review the quarantine table, and a spike in quarantined rows
