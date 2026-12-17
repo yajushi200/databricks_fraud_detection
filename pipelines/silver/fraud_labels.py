@@ -6,6 +6,7 @@ from pyspark.sql.functions import col, when
     name="fraud_labels",
     comment="Silver fraud labels: typed, is_fraud as boolean. Joined to transactions in gold (ADR 0007).",
 )
+@dp.expect_or_fail("valid_is_fraud", "is_fraud IS NOT NULL")  # F16: only Yes/No expected (ADR 0008)
 def fraud_labels():
     return (
         spark.read.table("dev_fraud_detection.bronze.fraud_labels")  # noqa: F821
