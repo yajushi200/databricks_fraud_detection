@@ -9,9 +9,14 @@ DROP_RULES = {
     "valid_amount": "amount IS NOT NULL",    # F6: amount must parse
     "valid_txn_ts": "txn_ts IS NOT NULL",    # F10: date must parse
 }
-# Rows that fail at least one rule
+# Rows that fail at least one DROP rule
 QUARANTINE_CONDITION = "NOT ({})".format(" AND ".join(DROP_RULES.values()))
 
+WARN_RULES = {
+    "nonzero_amount": "amount <> 0",                                              # F8
+    "no_rescued_data": "_rescued_data IS NULL",                                   # schema drift
+    "no_channel_conflict": "use_chip <> 'Chip Transaction' OR merchant_city <> 'ONLINE'",  # F3
+}
 
 @dp.temporary_view(name="txns_typed")
 def txns_typed():
@@ -41,8 +46,9 @@ def txns_typed():
 
 @dp.temporary_view(name="txns_clean")
 @dp.expect_all_or_drop(DROP_RULES)
+@dp.expect_all(WARN_RULES)
 def txns_clean():
-    """Only rows that pass every DROP_RULE."""
+    """Drops rows that fail DROP_RULES; counts WARN_RULES violations but keeps those rows."""
     return spark.readStream.table("txns_typed")  # noqa: F821
 
 
