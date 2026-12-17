@@ -13,8 +13,8 @@ def cards_typed():
             col("card_brand"),
             col("card_type"),
             right(col("card_number"), lit(4)).alias("card_last4"),                    
-            last_day(try_to_date(col("expires"), lit("MM/yyyy"))).alias("expires"),     
-            try_to_date(col("acct_open_date"), lit("MM/yyyy")).alias("acct_open_date"),
+            last_day(try_to_date(col("expires"), ("MM/yyyy"))).alias("expires"),     
+            try_to_date(col("acct_open_date"), ("MM/yyyy")).alias("acct_open_date"),
             when(col("has_chip") == "YES", True)
             .when(col("has_chip") == "NO", False)
             .otherwise(None)
