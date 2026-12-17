@@ -13,7 +13,7 @@ DROP_RULES = {
 QUARANTINE_CONDITION = "NOT ({})".format(" AND ".join(DROP_RULES.values()))
 
 WARN_RULES = {
-    "nonzero_amount": "amount <> 0",                                              # F8
+    "nonzero_amount": "amount IS NULL OR amount <> 0",                                              # F8
     "no_rescued_data": "_rescued_data IS NULL",                                   # schema drift
     "no_channel_conflict": "use_chip <> 'Chip Transaction' OR merchant_city <> 'ONLINE'",  # F3
 }
