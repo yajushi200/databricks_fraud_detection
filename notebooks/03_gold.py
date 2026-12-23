@@ -47,3 +47,76 @@ if row["total_rows"] != row["unique_keys"]:
 print(f"dim_mcc: {row['total_rows']} rows, all keys unique")
 
 # COMMAND ----------
+# MAGIC %md
+# MAGIC ## 02. dim_cards (CTAS)
+# MAGIC - One row per card version, so each transaction finds the card details valid on its date.
+# MAGIC - The first version is valid from 1900-01-01, a placeholder for "from the beginning" (ADR 0009).
+# MAGIC - `valid_to` is null while a version is still current.
+
+# COMMAND ----------
+spark.sql(f"""
+    CREATE OR REPLACE TABLE {catalog}.{target_schema}.dim_cards
+    COMMENT 'Cards with history: one row per card version. First version valid from 1900-01-01 (ADR 0009).'
+    AS
+    WITH numbered AS (
+        SELECT
+            id,
+            client_id,
+            card_brand,
+            card_type,
+            card_last4,
+            expires,
+            acct_open_date,
+            has_chip,
+            card_on_dark_web,
+            num_cards_issued,
+            year_pin_last_changed,
+            credit_limit,
+            __START_AT,
+            __END_AT,
+            row_number() OVER (PARTITION BY id ORDER BY __START_AT) AS version_no
+        FROM {catalog}.{source_schema}.cards
+    )
+    SELECT
+        id AS card_id,
+        client_id,
+        card_brand,
+        card_type,
+        card_last4,
+        expires,
+        acct_open_date,
+        has_chip,
+        card_on_dark_web,
+        num_cards_issued,
+        year_pin_last_changed,
+        credit_limit,
+        version_no,
+        CASE
+            WHEN version_no = 1 THEN TIMESTAMP '1900-01-01'
+            ELSE __START_AT
+        END AS valid_from,
+        __END_AT AS valid_to
+    FROM numbered
+""")
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ### Check: every card has one current version
+# MAGIC - Compares the number of cards with the number of rows that have no end date.
+# MAGIC - If they differ, new transactions could match no row or two rows.
+
+# COMMAND ----------
+row = spark.sql(f"""
+    SELECT
+        count(DISTINCT card_id)   AS cards,
+        count_if(valid_to IS NULL) AS current_versions
+    FROM {catalog}.{target_schema}.dim_cards
+""").first()
+
+if row["cards"] != row["current_versions"]:
+    raise ValueError(
+        f"dim_cards: {row['cards']} cards but {row['current_versions']} current versions"
+    )
+
+print(f"dim_cards: {row['cards']} cards, one current version each")
+# COMMAND ----------

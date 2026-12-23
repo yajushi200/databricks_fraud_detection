@@ -16,7 +16,8 @@ transaction would have empty card and user details.
   and later changes only affect later transactions.
 
 ## Decision
-In gold, the first version of each card and user is valid from the beginning.
+In gold, the first version of each card and user is valid from the beginning,
+written as `1900-01-01` (a placeholder, not a real date).
 Later versions keep their own start date. Silver is not changed.
 
 ## Consequences
