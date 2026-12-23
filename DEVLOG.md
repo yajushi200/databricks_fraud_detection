@@ -76,5 +76,15 @@
 - Technical columns must be excluded from SCD2 history, or every reload creates fake versions
 - Deleting rows from a streaming source breaks the stream; the fix is a full refresh of the downstream table
 
-### Next to: - W2-3 SCD2
+## v0.3: Govern + Orchestrate (in progress, started Dec 22, 2026)
 
+### Built
+- COPY INTO for cards and users rejects files whose header does not match; a check stops the run if `has_chip` has unexpected values (ADR 0005, #38)
+
+### Broke (and fixed)
+- A reviewer pointed out that the v0.2 column shift also works in reverse and could store the CVV in `has_chip`. I loaded two fake files with different headers: with the old setting they loaded with no error and one row was wrong; with `enforceSchema = false` the load failed and 0 rows were written
+
+### Learned
+- Selecting columns by name does not help if the names were mapped by position
+- Quarantine a bad row, but reject a bad file
+- `NOT IN` skips nulls, so a value check needs `IS NULL` as well

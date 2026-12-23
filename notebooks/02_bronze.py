@@ -64,7 +64,7 @@ print(spark.table(f"{catalog}.{target_schema}.fraud_labels").count())
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## 03. cards (COPY INTO)
-# MAGIC - Step 1 creates an explicit-schema table with no CVV column, so CVV can never be stored (ADR 0005).
+# MAGIC - Step 1 creates an explicit-schema table with no CVV column, so there is no column for CVV (ADR 0005).
 # MAGIC - Step 2 loads with COPY INTO, selecting the 12 allowed columns by name; CVV is dropped by not selecting it.
 # MAGIC - Idempotent: COPY INTO records loaded files in the Delta log and skips them on re-runs.
 # COMMAND ----------

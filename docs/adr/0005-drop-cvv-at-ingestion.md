@@ -29,6 +29,10 @@ Chosen option: "Drop CVV during the cards load", because it is the only option w
 Enforcement:
 * A test fails if a `cvv` column ever appears in `bronze.cards` (W1-5).
 * Break it (W1-4): try to select `cvv` from `bronze.cards`; the query must fail.
+* Update (Dec 23, 2026, #38): leaving `cvv` out of the SELECT is not enough. Spark takes the column names from one CSV file and maps other files by position, so a file with a different layout could put the CVV into `has_chip`. Two controls were added:
+* `enforceSchema = false` in COPY INTO: a file with a mismatched header is rejected and nothing is loaded.
+* A check after the cards load stops the run if `has_chip` is null or not YES/NO. It only detects: the row is already in bronze, so it needs cleanup.
+* Remaining gap: a CVV typed into another free-text column would not be caught.
 
 ### Consequences
 * Good, because CVV never enters Delta tables, so no time-travel versions or table backups contain it.
