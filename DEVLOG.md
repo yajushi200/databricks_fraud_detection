@@ -50,7 +50,7 @@
 - Job as SP failed twice: first I needed the Service Principal **Use** role to set Run as, then READ VOLUME alone was not enough until USE CATALOG and USE SCHEMA were added
 - Changing column types on the silver streaming table failed ("incompatible data types StringType and LongType"); fixed with a full refresh
 - Dedupe break-it: a resent file with the same transaction id and a different amount created 2 rows in silver; fixed with AUTO CDC keyed on id (SCD Type 1). Reconciled: bronze 13,073,771 → silver 13,073,770
-- DQ break-it with 4 bad rows: 2 went to quarantine, 2 stayed in silver as warnings. The broken amount was also counted by the zero-amount warning, because `null <> 0` is null, not true. Rule changed to `amount IS NULL OR amount <> 0
+- DQ break-it with 4 bad rows: 2 went to quarantine, 2 stayed in silver as warnings. The broken amount was also counted by the zero-amount warning, because `null <> 0` is null, not true. Rule changed to `amount IS NULL OR amount <> 0`. Re-tested Dec 22 with 2 new rows: `nonzero_amount` failed 1, as predicted (#32)
 - SCD2 break-it: a cards update file without the cvv column loaded with every column shifted left (Spark maps multi-file CSV by position, not header), so both cards got a wrong new version. Fixed the file, deleted the bad bronze rows, full refresh of silver cards. Re-test: changed card got 1 new version, unchanged card got none
 
 ### Constraints (free trial)
