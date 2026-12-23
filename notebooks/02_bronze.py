@@ -109,9 +109,18 @@ spark.sql(f"""
         FROM '{raw}/cards/'
     )
     FILEFORMAT = CSV
-    FORMAT_OPTIONS ('header' = 'true')
+    FORMAT_OPTIONS ('header' = 'true', 'enforceSchema' = 'false')
 """).show()
 print(spark.table(f"{catalog}.{target_schema}.cards").count())
+# COMMAND ----------
+bad_rows = spark.sql(f"""
+    SELECT count(*) AS total_rows,
+           count_if(has_chip IS NULL OR has_chip NOT IN ('YES', 'NO')) AS bad_rows
+    FROM {catalog}.{target_schema}.cards
+""").first()["bad_rows"]
+
+if bad_rows > 0:
+    raise ValueError(f"cards: {bad_rows} rows have has_chip NULL or not in ('YES', 'NO')")
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## 04. users (COPY INTO)
@@ -164,7 +173,7 @@ spark.sql(f"""
         FROM '{raw}/users/'
     )
     FILEFORMAT = CSV
-    FORMAT_OPTIONS ('header' = 'true')
+    FORMAT_OPTIONS ('header' = 'true', 'enforceSchema' = 'false')
 """).show()
 print(spark.table(f"{catalog}.{target_schema}.users").count())
 # COMMAND ----------
