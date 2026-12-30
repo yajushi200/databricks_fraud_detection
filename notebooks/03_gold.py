@@ -120,3 +120,57 @@ if row["cards"] != row["current_versions"]:
 
 print(f"dim_cards: {row['cards']} cards, one current version each")
 # COMMAND ----------
+# MAGIC %md
+# MAGIC ## 03. dim_users (CTAS)
+# MAGIC - One row per user version, same pattern as dim_cards (ADR 0009).
+# MAGIC - Address, location, gender, birth month and ages are left out: not needed for fraud analysis.
+# MAGIC - Number of cards is counted from dim_cards, not copied (F15).
+
+# COMMAND ----------
+spark.sql(f"""
+    CREATE OR REPLACE TABLE {catalog}.{target_schema}.dim_users
+    COMMENT 'Users with history: one row per user version. First version valid from 1900-01-01 (ADR 0009). No address, location or gender.'
+    AS
+    WITH numbered AS (
+        SELECT
+            id,
+            birth_year,
+            per_capita_income,
+            yearly_income,
+            total_debt,
+            credit_score,
+            __START_AT,
+            __END_AT,
+            row_number() OVER (PARTITION BY id ORDER BY __START_AT) AS version_no
+        FROM {catalog}.{source_schema}.users
+    )
+    SELECT
+        id AS client_id,
+        birth_year,
+        per_capita_income,
+        yearly_income,
+        total_debt,
+        credit_score,
+        version_no,
+        CASE
+            WHEN version_no = 1 THEN TIMESTAMP '1900-01-01'
+            ELSE __START_AT
+        END AS valid_from,
+        __END_AT AS valid_to
+    FROM numbered
+""")
+# COMMAND ----------
+row = spark.sql(f"""
+    SELECT
+        count(DISTINCT client_id)  AS users,
+        count_if(valid_to IS NULL) AS current_versions
+    FROM {catalog}.{target_schema}.dim_users
+""").first()
+
+if row["users"] != row["current_versions"]:
+    raise ValueError(
+        f"dim_users: {row['users']} users but {row['current_versions']} current versions"
+    )
+
+print(f"dim_users: {row['users']} users, one current version each")
+# COMMAND ----------
